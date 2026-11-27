@@ -35,7 +35,7 @@ export const STATES = {
  *
  * `in review` is retired rather than renamed because it meant three incompatible things
  * at once — a task genuinely awaiting the owner, a task scoped but not started, and a
- * task pushed there by `ship` with nothing to review. No single new state is a correct
+ * task pushed there by `ship-task` with nothing to review. No single new state is a correct
  * translation, which is precisely why migration refuses to guess and asks instead.
  */
 export const RETIRED = {

@@ -1,9 +1,11 @@
 ---
-name: ship
+name: ship-task
 description: Use once per task, when every unit has passed `code-review` with no open blocking findings. Lands the closing commit, runs whatever this project gates on push, pushes, verifies the remote came back green, and writes the proof into `logs/deploy-checks.md`. Two modes — straight to the tracked branch, or from a worktree through a pull request. A local commit nobody has confirmed on the remote is not a finished task.
 ---
 
-# Ship
+# Ship task
+
+**Why it is not called `ship`:** Claude Code ships a built-in `/ship` skill (it opens a pull request and watches it) that shadows a project skill with that name, so the kit's would never run.
 
 ## When this fires
 
@@ -11,7 +13,7 @@ description: Use once per task, when every unit has passed `code-review` with no
 
 The same applies to a documentation, decision or research task. Those have units too (the sections of the document), each one already committed by `commit` and reviewed by `code-review`. Nothing about this skill changes for them.
 
-**`session-log` also calls this skill to close a session**, and that call has no task behind it: `commit` lands the session's files locally, then `ship` takes them out. Three steps read differently there, and reading them as written is how a session close either skips the gate or marks unfinished work `done`:
+**`session-log` also calls this skill to close a session**, and that call has no task behind it: `commit` lands the session's files locally, then `ship-task` takes them out. Three steps read differently there, and reading them as written is how a session close either skips the gate or marks unfinished work `done`:
 
 - **Step 1** has no task's review gate to confirm — a session close has no task behind it. What replaces it is the same invariant applied to the push itself: **every commit this push would carry has been through `code-review`.** List the commits between the tracked branch's remote head and local `HEAD`. **The test is per commit and does not depend on how its subject is written:** a commit whose trailers carry `Task:` and `Unit: U<n>` is answered by a `review-round` of that task whose fields say `unit: U<n>`, `commit:` that commit's sha (or the sha it had before a rebase that left its patch and the unit's files as they were) and `blocking: 0` — the subject and the round's prose are not read — **and only while its task has no open blocking finding, in that unit or in any other**, counted in the task log exactly as step 1 counts it for a task. A round that found a blocker is a review that failed, not a review that passed: the unit commit waits until the blocker is fixed and a fresh reviewer has confirmed it, or the project owner accepts the risk in writing. A commit that carries changed files without one — a fix commit, a correction, anything landed outside a unit — is unreviewed until a review round in some task log cites that commit's own hash. **A record-only commit is exempt**, checked on the diff and not taken from the commit's description: it is not a merge commit (a merge shows no numstat, which is not the same as showing none), and every file it touches is record — anything under `logs/`, `tasks/` or `docs/`, the generated indexes, `STATUS.md`, `PENDINGS.md`, or `PRODUCT.md` where the project has one — the list `RECORD_PATHS` in `scripts/check-push-tasks.mjs` carries, so the two never drift. `git show --stat <sha>` answers both. Anything else it touches — the kit, a script, a skill, a workflow — makes it unreviewed like any other. **One exception inside the exemption:** a record-only commit that adds a `resolves:` or a `replaces:` line, in an entry of any type, is not exempt. Those two lines are what close a finding or take it out of the count, and the count is what opens this skill's gate. Such a commit needs a review round that cites its hash — the reviewer is asked to confirm that what the line claims is true: the fix exists in a reviewed commit and does resolve the finding — or the project owner's confirmation in writing. An edit to an old entry that closes nothing stays exempt: entries are never edited, the pre-commit hook still checks the task log's shape, and a deliberate edit by hand is the risk the project owner accepted rather than a thing this step can detect. say which ones you exempted and why.
 
@@ -87,7 +89,7 @@ Read this project's isolation policy in `CLAUDE.md` → Git conventions, and rea
    - If the policy requires the project owner's explicit approval per push, **ask, and wait.** If approval isn't given, go to 5c.
    - If the project owner says they pushed it themselves, that is the trigger for 5b — don't wait to be asked.
 
-5b. **Pushed → verify the remote, always.** Passing locally is not the same as passing on the tracked branch. Run `.claude/skills/ship/scripts/check-deploy-status.sh <sha>` (requires the `gh` CLI, authenticated; defaults to `HEAD`; polls every 10s up to 15 times — pass different `max_attempts`/`sleep_seconds` for a slower pipeline). Exit `0` = all green, `1` = something failed, `2` = **no verdict** (see below), `3` = passed except for checks listed as known-failing (does not block, but **do not report it as a clean run**).
+5b. **Pushed → verify the remote, always.** Passing locally is not the same as passing on the tracked branch. Run `.claude/skills/ship-task/scripts/check-deploy-status.sh <sha>` (requires the `gh` CLI, authenticated; defaults to `HEAD`; polls every 10s up to 15 times — pass different `max_attempts`/`sleep_seconds` for a slower pipeline). Exit `0` = all green, `1` = something failed, `2` = **no verdict** (see below), `3` = passed except for checks listed as known-failing (does not block, but **do not report it as a clean run**).
 
    **A `2` has three causes and only one of them is fixed by waiting.** The script says which on its own output — read it rather than assuming:
    - *Still running within the poll budget* → re-run to keep waiting. This is the ordinary one.
@@ -100,7 +102,7 @@ Read this project's isolation policy in `CLAUDE.md` → Git conventions, and rea
 
    **If it exits `1`, treat it exactly like a failing local test: blocking.** Diagnose the real cause — verify fresh, don't assume it's the same issue as a previous failure — fix, recommit, push again, and re-run until it exits `0`. Never move on to another task while a known-red commit sits on the tracked branch: a broken build left unattended is one the next session inherits silently.
 
-5c. **Held → record it in the task file**, with the reason and the commit hash — a hold is state, not history — so the next session inherits a fact instead of a surprise. A hold is a legitimate outcome; an unrecorded hold is not. **A hold from step 2b is recorded in `STATUS.md` under "Next session" and in the task log, not by changing the task's status**: the task stays `done`, the entry names each task holding it and says it leaves with that task's push. **The `ship` whose push carries it out removes that entry**, in the same push, and says so; a code commit made to it after its close is held by the check (`after-close`) until the task is reopened, reviewed and shipped again — its own `ship`, where its commits pass as the task that ships. The check sees that only while the close has not reached the remote: a fix to a task already pushed as `done` is reopening it, and nothing here detects that it was not.
+5c. **Held → record it in the task file**, with the reason and the commit hash — a hold is state, not history — so the next session inherits a fact instead of a surprise. A hold is a legitimate outcome; an unrecorded hold is not. **A hold from step 2b is recorded in `STATUS.md` under "Next session" and in the task log, not by changing the task's status**: the task stays `done`, the entry names each task holding it and says it leaves with that task's push. **The `ship-task` whose push carries it out removes that entry**, in the same push, and says so; a code commit made to it after its close is held by the check (`after-close`) until the task is reopened, reviewed and shipped again — its own `ship-task`, where its commits pass as the task that ships. The check sees that only while the close has not reached the remote: a fix to a task already pushed as `done` is reopening it, and nothing here detects that it was not.
 
 Report the resolved state in chat either way.
 
@@ -120,7 +122,7 @@ Report the resolved state in chat either way.
 
 6f. **Merge once every check is green, and nothing is held.** The agent merges on its own — this is not a question for the project owner, and asking turns a green result into a wait. What does need the owner's approval is whatever this project's Git conventions say reaches the delivery channel; that is a separate decision and it is taken before the merge, not instead of it.
 
-6g. **Bring the tracked branch to local, and verify the remote over it.** What CI approved was the pull request, not the result of the merge — a merge commit is content no check has seen. Run `.claude/skills/ship/scripts/check-deploy-status.sh <sha>` against the tracked branch's new head and resolve it exactly as in 5b, ledger line included. Until that line exists, the task is not shipped.
+6g. **Bring the tracked branch to local, and verify the remote over it.** What CI approved was the pull request, not the result of the merge — a merge commit is content no check has seen. Run `.claude/skills/ship-task/scripts/check-deploy-status.sh <sha>` against the tracked branch's new head and resolve it exactly as in 5b, ledger line included. Until that line exists, the task is not shipped.
 
 6h. **Delete the branch, locally and remotely, and remove the worktree.** A merged branch left behind is the next session reading a stale copy of work that already landed.
 

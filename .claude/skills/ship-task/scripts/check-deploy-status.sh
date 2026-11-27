@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # check-deploy-status.sh — poll a commit's remote CI/deploy status until it resolves.
 #
-# Used by the `ship` skill's step 5b: once a push lands, this polls GitHub for that SHA
+# Used by the `ship-task` skill's step 5b: once a push lands, this polls GitHub for that SHA
 # until every check resolves, then reports each one with its individual state.
 #
 # ── Why this reads TWO APIs ──────────────────────────────────────────────────────────

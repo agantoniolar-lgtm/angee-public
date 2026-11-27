@@ -34,7 +34,7 @@ Every skill that records work appends here with `scripts/task-log-append.mjs <ta
 
 A `measurement` needs `--metric` and `--value`; a `finding`, `--severity` (`blocking` or `flag`, and optionally the fields of the rubric: see below); a `fix`, `--resolves` (and `--commit`, required for the fix of a flag that has a unit: see below); a `review-round`, `--by` and `--result`; an `adversarial-cases`, `--count`. The appender rejects an entry missing one and names it. A `review-round` of a unit also carries `--unit`, `--commit` and `--blocking` (see below): `code-review` writes them on every unit's round, because `integrate-unit.mjs` reads nothing else.
 
-**A task log's view, `current/<id>.md`, is generated, not written.** `session-log` regenerates every view when it closes a session, and `open-session` regenerates before reading one. `commit` does not generate it — it stages `logs/tasks/` whole, additions and deletions — and writes nothing here; nor does `ship`: the verified SHA is in `logs/deploy-checks.md`. The pre-commit hook does not reject a stale view either; nobody reads one without regenerating it first. What it does reject is a view nobody generated.
+**A task log's view, `current/<id>.md`, is generated, not written.** `session-log` regenerates every view when it closes a session, and `open-session` regenerates before reading one. `commit` does not generate it — it stages `logs/tasks/` whole, additions and deletions — and writes nothing here; nor does `ship-task`: the verified SHA is in `logs/deploy-checks.md`. The pre-commit hook does not reject a stale view either; nobody reads one without regenerating it first. What it does reject is a view nobody generated.
 
 ## What the view summarizes
 

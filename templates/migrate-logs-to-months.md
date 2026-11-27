@@ -88,7 +88,7 @@ Anything else living there — a findings write-up, a comparison, a scan — bel
 with `git mv` as well, and update whatever pointed at it.
 
 **`logs/deploy-checks.md` does not move.** Its path is wired into `check-deploy-verified.mjs` and the
-`ship` skill; leave it exactly where it is.
+`ship-task` skill; leave it exactly where it is.
 
 ## 4. Update the references
 

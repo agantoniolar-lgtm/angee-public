@@ -20,7 +20,7 @@
  * - the held task's commits must be the top of the history, one run. Commits of another
  *   task, or of none, underneath leave first, since history cannot be split without
  *   rewriting it: the hold refuses and lists them. Whether and how they are pushed is the
- *   session's call (ship), not this script's;
+ *   session's call (ship-task), not this script's;
  * - `ai/<task>` is created at HEAD, and never over a branch that already exists;
  * - the tracked branch goes back to its upstream with `git reset --keep`, which refuses
  *   rather than overwrite uncommitted work. Nothing here forces;
@@ -29,7 +29,7 @@
  *   The held work's own closing status stays on its branch.
  *
  * ── release ──────────────────────────────────────────────────────────────────────────
- * Readies the held branch for the pull-request mode of `ship` (step 6 onward):
+ * Readies the held branch for the pull-request mode of `ship-task` (step 6 onward):
  * - in a worktree of its own, created if the branch has none; the main checkout never
  *   changes branch;
  * - rebased onto the tracked branch's upstream. A conflict in the three indexes is solved
@@ -39,7 +39,7 @@
  *   rebase and is reported: it is new content, and goes back to review;
  * - the hold is removed from the task file, so once the pull request merges the record no
  *   longer says the task waits.
- * Pushing the branch, CI and the merge stay with `ship` 6c–6h.
+ * Pushing the branch, CI and the merge stay with `ship-task` 6c–6h.
  *
  * ── Usage ────────────────────────────────────────────────────────────────────────────
  *   hold-task.mjs hold <task-id | tasks/<file>.md> --reason "<what the owner must decide>"
@@ -316,7 +316,7 @@ export async function hold({ root, task, reason }) {
     } else if (below.some((c) => c.held)) {
       refuse('interleaved', `commits of ${ids.short} and of other work alternate: ${below.map(whose).join('; ')}`, `history cannot be split without rewriting it. The ways out: reorder the unpushed commits with git rebase -i so ${ids.short}'s are on top (a conflict there sends the units it touched back to code-review), then hold again; or push nothing until the owner clears ${ids.short}, and then push it all`);
     } else if (below.length) {
-      refuse('other-task-below', `${below.length} commit(s) of other work sit below ${ids.short}'s: ${below.map(whose).join('; ')}`, `they leave before the hold: once reviewed, the session pushes them (ship) and holds ${ids.short} again`);
+      refuse('other-task-below', `${below.length} commit(s) of other work sit below ${ids.short}'s: ${below.map(whose).join('; ')}`, `they leave before the hold: once reviewed, the session pushes them (ship-task) and holds ${ids.short} again`);
     }
   }
 
@@ -404,7 +404,7 @@ export function release({ root, task }) {
   const base = out(mainRoot, ['rev-parse', `${upstream}^{commit}`]);
   const local = out(mainRoot, ['rev-parse', branch]);
   if (git(mainRoot, ['merge-base', '--is-ancestor', local, base], { allowFail: true }).status !== 0) {
-    refuse('unpushed', `${branch} has commits ${upstream} does not`, `push ${branch} first (ship): the pull request is rebased onto ${upstream}, and the hold commit has to be there`);
+    refuse('unpushed', `${branch} has commits ${upstream} does not`, `push ${branch} first (ship-task): the pull request is rebased onto ${upstream}, and the hold commit has to be there`);
   }
   const onRemote = showFile(mainRoot, `${base}:${taskRel}`);
   const heldLocally = holdOf(readFileSync(file, 'utf8'), target);
@@ -443,7 +443,7 @@ export function release({ root, task }) {
     const abort = (code, detail, action) => { git(wt, ['rebase', '--abort'], { allowFail: true }); throw new Refused([{ code, detail, action }], { worktree: wt }); };
     if (guard > 200 || !conflicted.length || !operationInProgress(wt)) abort('rebase', `the rebase stopped: ${`${r.stdout}${r.stderr}`.trim()}`, `the rebase was aborted and ${target} is untouched; rebase it by hand onto ${upstream} in ${wt}, then run release again`);
     const other = conflicted.filter((f) => !isIndex(f) && normalizePath(f) !== normalizePath(taskRel));
-    if (other.length) abort('conflict', `the rebase onto ${upstream} conflicts in ${other.join(', ')}`, `the rebase was aborted and ${target} is untouched; rebase it by hand onto ${upstream} in ${wt} (the units whose content changed go back to code-review, ship 6b), then run release again`);
+    if (other.length) abort('conflict', `the rebase onto ${upstream} conflicts in ${other.join(', ')}`, `the rebase was aborted and ${target} is untouched; rebase it by hand onto ${upstream} in ${wt} (the units whose content changed go back to code-review, ship-task 6b), then run release again`);
     const step = out(wt, ['rev-parse', '--short', 'REBASE_HEAD']);
     if (conflicted.some((f) => normalizePath(f) === normalizePath(taskRel))) {
       // Take the branch's version only when the tracked side changed nothing but the hold.
@@ -548,7 +548,7 @@ function printRelease(r) {
   for (const c of r.commits) console.log(`    · ${c}`);
   for (const x of r.resolved) console.log(`  Solved at ${x.commit}: ${x.file} — ${x.how}`);
   if (r.releaseCommit) console.log(`  The hold is removed from the task file in ${r.releaseCommit.slice(0, 7)}.`);
-  console.log(`\n✓ Ready for the pull request. From ${r.worktree}: git push -u ${r.remote} ${r.branch}, then ship 6c–6h (open the pull request, CI green, merge, verify, delete the branch and the worktree).`);
+  console.log(`\n✓ Ready for the pull request. From ${r.worktree}: git push -u ${r.remote} ${r.branch}, then ship-task 6c–6h (open the pull request, CI green, merge, verify, delete the branch and the worktree).`);
 }
 
 // Compared as real paths: run through a symlink (macOS's /var is one), the two spellings

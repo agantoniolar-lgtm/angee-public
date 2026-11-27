@@ -6,7 +6,7 @@
  * When a unit is delegated, a builder writes it in a git worktree on its own branch
  * `ai/<task>-<unit>`, commits it, and returns. What the session does next — compare the
  * branch against what the unit declared, rebase it, review it, integrate it, or throw it
- * away — used to be paragraphs in `build` and `ship`, and paragraphs are the step an agent
+ * away — used to be paragraphs in `build` and `ship-task`, and paragraphs are the step an agent
  * skips. So each step is a subcommand here, with a suite, and the skills only call it.
  *
  * ── check ────────────────────────────────────────────────────────────────────────────

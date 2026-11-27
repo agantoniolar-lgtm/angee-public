@@ -44,7 +44,7 @@ Optional — only include this section if the feature is complex enough to benef
 -->
 
 ## 8. Siguiente paso
-<!-- What happens the moment this doc is approved — usually a pointer to the standard scope → design → adversarial → build → verify → commit → code-review flow, run once per unit of work, with ship once at the end, naming which of those apply here. -->
+<!-- What happens the moment this doc is approved — usually a pointer to the standard scope → design → adversarial → build → verify → commit → code-review flow, run once per unit of work, with ship-task once at the end, naming which of those apply here. -->
 
 <!--
 If this feature involves live iteration (prompt/rubric tuning, repeated live tests against real or synthetic cases), don't create a new file per round. Append a new dated, numbered section to the bottom of this same doc each time instead ("## 9. Primer test en vivo (YYYY-MM-DD)", "## 10. Segundo test en vivo …") so the full history of what was tried, what broke, and what was decided stays in one place, in order. This is a deliberate, common pattern in this project's own scope docs — not a fallback.

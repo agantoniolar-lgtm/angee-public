@@ -6,7 +6,7 @@
  * `check-deploy-status.sh` DOES the verification. This one detects that it never
  * happened. That split is the whole point.
  *
- * Extending the `ship` skill to run the check closes the gap only while the skill is
+ * Extending the `ship-task` skill to run the check closes the gap only while the skill is
  * followed — and "the rule existed, nothing ran it" is precisely the defect this
  * capability was built to kill (measured 2026-07-28: zero runs across five commits).
  * A step that has to remember itself is an instruction, not a mechanism.
@@ -17,7 +17,7 @@
  * where pendings drift with nothing that ever forces them closed.
  *
  * ── Why exit 4 exists: the evidence was never versioned ──────────────────────────────
- * The ledger line for a push is written AFTER `ship` has already committed and pushed,
+ * The ledger line for a push is written AFTER `ship-task` has already committed and pushed,
  * so that line lands in the working tree with nothing left to carry it into git. During a
  * session this self-corrects — each line rides along with the next commit. The last one of
  * a session does not: it stays uncommitted forever. Measured 2026-08-09: the closing

@@ -21,7 +21,7 @@ The installer needs the network. There is no offline install.
 
 ## What's in here
 
-- **`.claude/skills/`**: the 15 skills. `open-session` and `session-log` open and close a working session. `setup` installs the guardrails into a project. `prototype` tests an idea before anyone commits to it. Then the chain for each task: `scope`, `design`, `adversarial`, `build`, `verify-tests`, `verify-evals`, `verify-ui`, `verify-rls`, `commit`, `code-review` and `ship` (see *Step 3*). `ship` carries a script, `ship/scripts/check-deploy-status.sh`, that polls a pushed commit's GitHub checks through `gh` until they resolve.
+- **`.claude/skills/`**: the 15 skills. `open-session` and `session-log` open and close a working session. `setup` installs the guardrails into a project. `prototype` tests an idea before anyone commits to it. Then the chain for each task: `scope`, `design`, `adversarial`, `build`, `verify-tests`, `verify-evals`, `verify-ui`, `verify-rls`, `commit`, `code-review` and `ship-task` (see *Step 3*). `ship-task` carries a script, `ship-task/scripts/check-deploy-status.sh`, that polls a pushed commit's GitHub checks through `gh` until they resolve.
 - **`.claude/agents/`**: two read-only subagents. `code-reviewer` is dispatched by `code-review` and receives only the change and its stated intent, never the builder's reasoning, so it does not inherit the builder's assumptions. `scope-reviewer` checks a task's plan before the owner sees it.
 - **`templates/`**, installed as `ae-kit-templates/`: the project's standing rules (`CLAUDE.md.template`) and its setup checklist (`SETUP_CHECKLIST.md.template`). The task tracker (`task.md.template`, `BACKLOG.md.template`, `PENDINGS.md.template`, `STATUS.md.template`). The two shapes of written plan (`scope-doc.md.template`, `prd.md.template`). Reference documents the skills read, such as `style-rules.md` and `decision-classes.md`.
 - **`scripts/`**: the checkers and generators the skills and git hooks run.
@@ -100,7 +100,7 @@ The project is ready once `SETUP_CHECKLIST.md` is fully checked, or its unchecke
 
 `scope → design → adversarial → build → verify → commit → code-review`
 
-and then `ship` once, when every unit has passed its review. `scope` splits the task into units, one commit each. `design` runs only when the task changes a data structure or a UI. `verify` means `verify-tests` always, plus `verify-evals`, `verify-ui` or `verify-rls` when the change calls for them. `commit` stops at a local commit, `code-review` reviews that commit, and `ship` pushes the whole task and confirms the remote checks came back green.
+and then `ship-task` once, when every unit has passed its review. `scope` splits the task into units, one commit each. `design` runs only when the task changes a data structure or a UI. `verify` means `verify-tests` always, plus `verify-evals`, `verify-ui` or `verify-rls` when the change calls for them. `commit` stops at a local commit, `code-review` reviews that commit, and `ship-task` pushes the whole task and confirms the remote checks came back green.
 
 `ae-kit-templates/` stays in the project: the skills read their reference documents from it.
 

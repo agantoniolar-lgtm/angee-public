@@ -21,7 +21,7 @@ End of a work session, on explicit signal from the project owner. This is the cl
    - **A call that fails, or a page that says it is read-only:** the part that depends on it is skipped, and the line says which part was not done and why. A decision that `task-log-append.mjs` refused stays unrecorded on the page and is named in the line.
 
    This step runs before step 2c on purpose: the views it regenerates then include the decisions written here.
-2. **Regenerate the indexes** with `scripts/generate-task-index.mjs`, and confirm it exits clean. A task whose status was hand-edited, or one marked done outside the `ship` flow, shows up here as a difference — there is no separate "move it to the archive" step any more, because nothing moves.
+2. **Regenerate the indexes** with `scripts/generate-task-index.mjs`, and confirm it exits clean. A task whose status was hand-edited, or one marked done outside the `ship-task` flow, shows up here as a difference — there is no separate "move it to the archive" step any more, because nothing moves.
 2a. **Prune to what is current the task files and scope docs this session changed.** "This session" means the commits since the one that wrote the previous session log — `git log -1 --format=%H -- logs/sessions/` — plus anything still uncommitted; take the files under `tasks/` and `docs/` among them. Documents the session did not touch are left alone: pruning the whole tree would turn one close into a rewrite of the project.
 
    - **A task file that has a task log**: a section written *after* its first task-log entry that a later decision superseded is rewritten in place to say what holds now. What happened since then is in the task log.
@@ -89,7 +89,7 @@ End of a work session, on explicit signal from the project owner. This is the cl
 
    ⚠️ **Build the payload from evidence, not from your own account of the session.** You are the same session that made the mistakes, so your summary is the least trustworthy input available — there is a recorded case of a fix being reported as working when it was not. Evidence means what the work left behind and exists whether or not you recognize it: the diff, the tests added, files touched after the work was called done, task state reversals, and the fact that **the owner reported a bug** (the strongest available signal that verification failed). Fill `owner_reported` and the `evidence` counters from those; if a field can't be supported that way, leave it out. The schema has no free-text field large enough to hold a quote, a path, or a name, and the script rejects the payload rather than cleaning it — a rejection means rewrite the lesson in general terms, and a lesson that can't be stated without naming something from this project probably isn't a lesson for the kit.
 
-8. **Close the session by invoking `commit` and then `ship`, and let `ship` reach its terminal state.** Everything above writes files; a session that ends with those files uncommitted has not been closed, it has been abandoned mid-write. `commit` lands them locally; `ship` takes them out and ends either **pushed and verified** or **explicitly held with a reason recorded** — either is a valid close; stopping before one of them is not. The session's closing commit ends its message with `Task: none`: it belongs to no task.
+8. **Close the session by invoking `commit` and then `ship-task`, and let `ship-task` reach its terminal state.** Everything above writes files; a session that ends with those files uncommitted has not been closed, it has been abandoned mid-write. `commit` lands them locally; `ship-task` takes them out and ends either **pushed and verified** or **explicitly held with a reason recorded** — either is a valid close; stopping before one of them is not. The session's closing commit ends its message with `Task: none`: it belongs to no task.
 
    Take the extra minutes this costs. The alternative is discovering in the morning that something never got verified, which is more expensive than waiting now.
 
@@ -100,7 +100,7 @@ End of a work session, on explicit signal from the project owner. This is the cl
 **So the close has a second door.** Before the conversation actually ends — the window closing, the context being cleared, the owner saying they're done for real — ask one question: **has anything been decided since the log was written?**
 
 - **Nothing decided** → say so in a sentence and stop. This check must not become ceremony that fires every time; if it costs a paragraph each session, it will be skipped, and then it protects nothing.
-- **Something was decided** → append a dated `## Adenda (posterior al cierre)` section to today's log file, put anything durable into `STATUS.md`'s decisions table, **re-run step 7b so the addendum reaches the payload** (a decision that arrives late would otherwise be the one thing the channel never sees), re-run step 5a if `Next session` changed, and re-run `commit` and `ship`.
+- **Something was decided** → append a dated `## Adenda (posterior al cierre)` section to today's log file, put anything durable into `STATUS.md`'s decisions table, **re-run step 7b so the addendum reaches the payload** (a decision that arrives late would otherwise be the one thing the channel never sees), re-run step 5a if `Next session` changed, and re-run `commit` and `ship-task`.
 
 > **Every document this skill writes follows `ae-kit-templates/style-rules.md`.** Nine rules, three
 > levels by how often a file gets read. Read it before writing, not after. Nothing verifies
@@ -108,7 +108,7 @@ End of a work session, on explicit signal from the project owner. This is the cl
 > The reasoning behind each rule is in `ae-kit-templates/style-rules-appendix.md`.
 
 ## Output
-An accurate task tracker (active file, archive, and any generated index regenerated rather than hand-edited), the control center's pending decisions processed into their task logs, a new session log file (in its month folder) with its `control center:` line, an up-to-date `STATUS.md` in its three sections, with its decisions table pruned to what is still in force, and **a completed `commit` followed by a completed `ship` in one of its terminal states** — reported in chat, not assumed. Combined with `open-session` at the start of the next one, this closes the loop: nothing about project state has to live in anyone's head.
+An accurate task tracker (active file, archive, and any generated index regenerated rather than hand-edited), the control center's pending decisions processed into their task logs, a new session log file (in its month folder) with its `control center:` line, an up-to-date `STATUS.md` in its three sections, with its decisions table pruned to what is still in force, and **a completed `commit` followed by a completed `ship-task` in one of its terminal states** — reported in chat, not assumed. Combined with `open-session` at the start of the next one, this closes the loop: nothing about project state has to live in anyone's head.
 
 ```yaml
 output:
@@ -124,7 +124,7 @@ output:
   - kind: chat
     must_contain: where roadmap.html is and that `node scripts/roadmap.mjs --open` opens it, or why step 5a did not write it, or that it was skipped because the project excluded the script
   - kind: chat
-    must_contain: a completed commit, and a completed ship in one of its terminal states
+    must_contain: a completed commit, and a completed ship-task in one of its terminal states
   - kind: chat
     must_contain: the return channel's outcome — emitted, declined by consent, or blocked with the reason
 ```

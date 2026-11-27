@@ -18,9 +18,9 @@ Every rule names the trigger that runs it and the artifact that proves it ran. A
 |---|---|---|---|
 | R1 | Plan before touching files; no exceptions for "small" | `skill:scope` | blueprint + task file in `tasks/` |
 | R2 | Every session opens by orienting on real state | `skill:open-session` | opening brief in chat |
-| R3 | Progress is written to the tracker as it happens; a task's state is one of the six | `skill:ship` | the task's `status:`, and a green index generation |
+| R3 | Progress is written to the tracker as it happens; a task's state is one of the six | `skill:ship-task` | the task's `status:`, and a green index generation |
 | R4 | Nothing leaves this machine without lint and tests green | `hook:pre-push:{{TEST_COMMAND}}` | hook exit code |
-| R5 | Every push is verified through to a resolved remote state | `skill:ship` | line for that SHA in `logs/deploy-checks.md` |
+| R5 | Every push is verified through to a resolved remote state | `skill:ship-task` | line for that SHA in `logs/deploy-checks.md` |
 | R6 | An unverified push never survives into the next session | `script:scripts/check-deploy-verified.mjs:open-session` | exit code, run by `open-session` |
 | R7 | The session closes with a log, an updated `STATUS.md`, and a commit | `skill:session-log` | `logs/sessions/<YYYY-MM>/session-YYYY-MM-DD.md` + `STATUS.md` |
 | R8 | No secret enters a tracked file, ever | `hook:pre-commit:{{SECRET_SCANNER}}` | hook exit code |
@@ -62,7 +62,7 @@ Every rule names the trigger that runs it and the artifact that proves it ran. A
 - **Delegating is the default, while no class A decision is pending on the work.** Each approved unit is built by a subagent in its own git worktree (`.claude/worktrees/`), on its own branch `ai/<task>-<unit>` — the second writer of the line above. **Before the first delegation, add `.claude/worktrees/` to `.gitignore`** if it is missing, and say so: without it, a `git add -A` while a worktree exists commits a dangling reference to it. The builder stops at `commit`: it builds, verifies and commits its unit, and returns. The main session dispatches `code-review` to a different subagent, integrates into the tracked branch, and reports — and stays free for decisions. **A class A question that comes up while building is returned, not answered**: the builder stops that unit and hands the question back; a class A decision still pending stops only the work that depends on it (`ae-kit-templates/decision-classes.md`). A project that works with a single writer deletes this line and says so in the branch policy above.
 - Commit message format: {{COMMIT_MESSAGE_FORMAT}} — kit default: `feat:` / `fix:` / `chore:` / `refactor:` prefixes, descriptive. Never "update", "changes", "fix".
 - Who pushes: {{PUSH_POLICY}}.
-- Whether a pull request verifies without publishing: read this project's CI and publish/deploy workflows once and write the answer here. `ship` step 6d asks for it rather than re-deriving it per task. Note too that a private repository in a personal GitHub account gets no rulesets and no branch protection — what keeps a push off the tracked branch is this procedure and the local hooks, not the remote.
+- Whether a pull request verifies without publishing: read this project's CI and publish/deploy workflows once and write the answer here. `ship-task` step 6d asks for it rather than re-deriving it per task. Note too that a private repository in a personal GitHub account gets no rulesets and no branch protection — what keeps a push off the tracked branch is this procedure and the local hooks, not the remote.
 - Delivery channel: {{DELIVERY_CHANNEL}}. A push that reaches it is {{OWNER_NAME}}'s call, class A in `ae-kit-templates/decision-classes.md`; any other push is not. If this line names no channel, every push counts as reaching it. `none yet` is a named answer: no push is class A, and creating production is itself an A decision, made before this line changes.
 
 Not re-litigated per task; changing it is a deliberate edit to this file.
@@ -89,9 +89,9 @@ This project's own artifacts — this file, `SETUP_CHECKLIST.md`, `STATUS.md`, t
 
 `open-session` opens every session; `session-log` closes it. A session opens by asking {{OWNER_NAME}} what to do, except for tasks they authorized in `STATUS.md` to start without asking (R32). In between, the default sequence for any non-trivial task:
 
-`scope → design → adversarial → build → verify → commit → code-review` **once per unit of work**, then `ship` once
+`scope → design → adversarial → build → verify → commit → code-review` **once per unit of work**, then `ship-task` once
 
-`scope` splits the task into units, one per commit. Everything from `build` onward runs once per unit: build it, verify it, commit it locally, review that commit. `code-review` comes after `commit` because the commit is what gets reviewed, so it has to exist first — **the gate is the push, not the commit.** `ship` runs once per task, when every unit has passed its review with no open blocking findings: it closes the task, pushes, and verifies the remote. Nothing unreviewed reaches the remote, and the whole task goes out in one push at the end.
+`scope` splits the task into units, one per commit. Everything from `build` onward runs once per unit: build it, verify it, commit it locally, review that commit. `code-review` comes after `commit` because the commit is what gets reviewed, so it has to exist first — **the gate is the push, not the commit.** `ship-task` runs once per task, when every unit has passed its review with no open blocking findings: it closes the task, pushes, and verifies the remote. Nothing unreviewed reaches the remote, and the whole task goes out in one push at the end.
 
 `adversarial` runs **before** `build`, not after: it produces the list of cases the feature must survive, in plain language, reviewed for gaps by an independent subagent, and {{OWNER_NAME}} receives only the list's class A decisions (the whole list, if that review could not run) — and `build` then implements against that list instead of discovering the unhappy paths in production. Skip it only for a pure copy change or a one-line fix.
 

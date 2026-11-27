@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Use once per unit of work, right after `verify-tests` passes for that unit and BEFORE `code-review` sees it — the commit is what gets reviewed, so it has to exist first. Ends at a local commit that is not pushed, every time. Pushing, verifying the remote and closing the task belong to `ship`, which fires once per task after every unit has been reviewed.
+description: Use once per unit of work, right after `verify-tests` passes for that unit and BEFORE `code-review` sees it — the commit is what gets reviewed, so it has to exist first. Ends at a local commit that is not pushed, every time. Pushing, verifying the remote and closing the task belong to `ship-task`, which fires once per task after every unit has been reviewed.
 ---
 
 # Commit
@@ -15,7 +15,7 @@ This holds for every kind of task. A documentation, decision or research task ha
 
 **One state: a local commit that is not pushed.** The hash is reported in chat the moment it lands.
 
-Nothing here pushes, verifies a remote, sets a task to `done` or regenerates an index. That is `ship`, once per task, after `code-review` has passed over every unit. The split is what the gate rests on: **nothing unreviewed reaches the remote.** A local commit nobody has pushed is not published work, so reviewing after committing is the order, not a shortcut.
+Nothing here pushes, verifies a remote, sets a task to `done` or regenerates an index. That is `ship-task`, once per task, after `code-review` has passed over every unit. The split is what the gate rests on: **nothing unreviewed reaches the remote.** A local commit nobody has pushed is not published work, so reviewing after committing is the order, not a shortcut.
 
 ## Procedure
 
@@ -25,7 +25,7 @@ Nothing here pushes, verifies a remote, sets a task to `done` or regenerates an 
 
    **The first unit's commit takes one addition to that rule**: the task's own state is staged with it — `tasks/<id>.md`, the scope doc or PRD `scope` wrote under `docs/`, the `status: in progress` edit, and the regenerated indexes. This holds on both paths, because in both the first unit's commit is the task's first commit: whether `scope` step 8 set `in progress` because building started the same day, or `build` step 1 set it because the plan was written for an earlier day. They are the task's state, not a second deliverable, and `code-review` still judges that commit against its one unit. The alternative is leaving them uncommitted for the whole task, where nothing catches it: the index check compares the generated files on disk against `tasks/` on disk, so an untracked task file reads as consistent.
 
-   **The closing commit is not made here.** Setting the task to `done` and regenerating the indexes lands as its own commit at the end of the task, and `ship` is what lands it. It carries no deliverable and gets no review pass, so it is not a unit: a task of n units lands n+1 commits, and this skill makes n of them.
+   **The closing commit is not made here.** Setting the task to `done` and regenerating the indexes lands as its own commit at the end of the task, and `ship-task` is what lands it. It carries no deliverable and gets no review pass, so it is not a unit: a task of n units lands n+1 commits, and this skill makes n of them.
 
    **A blocking finding on a unit that has not been pushed is fixed by amending that unit's commit**, so one unit stays one commit however many rounds it takes.
 
@@ -39,7 +39,7 @@ Nothing here pushes, verifies a remote, sets a task to `done` or regenerates an 
 
 3. **Report the outcome explicitly in chat** — the commit hash if it succeeded, or the specific reason if it didn't (including "found and cleared a stale lock, retried, succeeded" if that happened). Never leave the project owner to guess whether anything landed.
 
-Then hand the commit to `code-review`. When the last unit has been reviewed with no open blocking findings, the task goes to `ship`.
+Then hand the commit to `code-review`. When the last unit has been reviewed with no open blocking findings, the task goes to `ship-task`.
 
 > **Every document this skill writes follows `ae-kit-templates/style-rules.md`.** Nine rules, three
 > levels by how often a file gets read. Read it before writing, not after. Nothing verifies
@@ -58,4 +58,4 @@ output:
 
 The declared artifact is a chat report and nothing else, on purpose. What this skill leaves behind is the commit object itself, which the unit's `- commit:` line in the task file names once it is integrated or recorded — this skill itself writes no file. Naming one it does not write would be the hollow contract this block exists to refuse.
 
-`code-review` reads that commit next, and `ship` reads the task log's review rounds before it pushes anything.
+`code-review` reads that commit next, and `ship-task` reads the task log's review rounds before it pushes anything.

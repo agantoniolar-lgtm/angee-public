@@ -8,7 +8,7 @@
  * the integrated units of another task still in progress — and where the tracked branch is
  * production, half of that task reaches users. Every commit names its task in a `Task:`
  * line (the commit-msg hook, check-commit-task.mjs), so which task travels can be read
- * before pushing instead of guessed. `ship` runs this before its closing commit and again
+ * before pushing instead of guessed. `ship-task` runs this before its closing commit and again
  * right before the push, and at a session close too (T122, the owner 2026-10-15).
  *
  * ── The rule ─────────────────────────────────────────────────────────────────────────
@@ -19,7 +19,7 @@
  *   - record-only — every path it touches, both sides of a rename included, is under
  *     RECORD_PATHS — whatever the state of its task: it changes no code.
  * A closed task's code committed after its last closing commit holds too, when that close is
- * inside the range: it is a fix that no ship reviewed (T122, U2 round 2). A close already on
+ * inside the range: it is a fix that no ship-task reviewed (T122, U2 round 2). A close already on
  * the remote is not looked for, so a fix after it passes as the task's: stated, not covered.
  * Anything else holds the push: code of a task not closed (any other status, or one this
  * script does not know, counts as not closed), a commit with no readable `Task:` line, or
@@ -43,7 +43,7 @@
  * ── What it does not see, stated ─────────────────────────────────────────────────────
  * A commit that says `Task: none`, or names the task that ships, while carrying another
  * task's code passes: the line is what is read, not the diff. A push made by hand, outside
- * `ship`, does not run this (an accepted risk, the owner 2026-10-15).
+ * `ship-task`, does not run this (an accepted risk, the owner 2026-10-15).
  *
  * ── Usage ────────────────────────────────────────────────────────────────────────────
  *   check-push-tasks.mjs --task <id> | --session-close
@@ -64,7 +64,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-/** What a record-only commit may touch. `ship` reads its session-close exemption from here. */
+/** What a record-only commit may touch. `ship-task` reads its session-close exemption from here. */
 export const RECORD_PATHS = {
   dirs: ['logs/', 'tasks/', 'docs/'],
   files: ['TASKS.md', 'BACKLOG.md', 'TASKS_ARCHIVE.md', 'STATUS.md', 'PENDINGS.md', 'PRODUCT.md'],
@@ -200,7 +200,7 @@ export async function checkPush({ root, task = null, sessionClose = false, base 
     shipping = hit[0].id;
   }
   const shas = git(root, ['rev-list', '--no-merges', '--reverse', ...r.args]).stdout.split('\n').filter(Boolean);
-  // A closed task's commit that comes after its closing commit is a fix nobody's ship reviewed:
+  // A closed task's commit that comes after its closing commit is a fix nobody's ship-task reviewed:
   // its own task already left the gate, and the task now shipping reviews only itself.
   const closedAt = new Map();
   const { normalizeStatus } = await import(join(HERE, 'task-states.mjs'));
@@ -242,7 +242,7 @@ export async function checkPush({ root, task = null, sessionClose = false, base 
     else if (o.kind === 'task' && CLOSED.includes(o.status)) verdict = `pass:${o.status}`;
     else if (o.kind === 'task') verdict = 'hold:not-closed';
     else verdict = `hold:${o.kind}`;
-    const reason = verdict === 'hold:after-close' ? `committed after ${o.id} closed: a fix its ship never reviewed — reopen ${o.id}, review it, and ship it again` : (o.reason ?? null);
+    const reason = verdict === 'hold:after-close' ? `committed after ${o.id} closed: a fix its ship-task never reviewed — reopen ${o.id}, review it, and ship it again` : (o.reason ?? null);
     commits.push({ sha, short: sha.slice(0, 7), subject, task: o.id ?? null, status: o.status ?? null, record, verdict, reason });
   }
   const held = commits.filter((c) => c.verdict.startsWith('hold'));
@@ -261,7 +261,7 @@ function report(res) {
   else if (!res.held.length) lines.push('  ✓ nothing in this push belongs to a task that is not closed.');
   else {
     lines.push(`\n✗ ${res.held.length} commit(s) hold this push, of: ${res.holders.join(', ')}.`);
-    lines.push('  They leave when their own task ships. Hold this one (ship step 5c), naming each task above.');
+    lines.push('  They leave when their own task ships. Hold this one (ship-task step 5c), naming each task above.');
   }
   return lines.join('\n');
 }
